@@ -363,3 +363,31 @@ The test confirms that the receiver-side resolution correction remains effective
 Graphical rendering and visual image quality have not yet been validated because the Codespaces environment does not provide a graphical display server by default.
 
 The recording branch was still a placeholder during this test. Therefore, recording functionality was outside the scope of this validation.
+
+## Graphical validation in GitHub Codespaces
+
+The default Codespaces environment did not provide an X11 or Wayland display server. Consequently, graphical rendering initially failed with a "Could not open display" error.
+
+To overcome this environmental limitation, a virtual X11 display was configured using Xvfb, x11vnc and noVNC.
+
+The native C++ sender was launched in headless mode for a configured duration of 60 seconds, while the receiver was executed in graphical mode.
+
+The received video was successfully displayed in the browser through noVNC.
+
+The screenshot captured at 55 seconds confirms:
+
+- Successful graphical rendering of the received RTP/JPEG stream.
+- Visibility of the ball test pattern.
+- Visibility of all three team members' names.
+- Correct resolution and FPS information in the overlay.
+- Visibility of the elapsed-time counter.
+- Dynamic runtime text updated to 55 seconds.
+- No apparent visual distortion in the captured frame after the receiver-side cropping correction.
+
+Evidence: `evidence/rtp-graphical-validation.png`.
+
+The screenshot complements the previous headless tests, which confirmed the decoded resolution of 800×450 and effective frame reception. It does not independently measure the actual frame rate or establish the absence of visual defects throughout the entire stream.
+
+No modification to the receiver implementation was required to support graphical rendering.
+
+During graphical validation, non-fatal warnings related to XDG_RUNTIME_DIR and the automatically selected OpenGL video sink were observed. These warnings did not prevent successful video rendering. The native sender completed its configured duration, handled EOS successfully and returned to the NULL state. The warnings were not further investigated.
