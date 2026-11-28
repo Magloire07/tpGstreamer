@@ -220,6 +220,189 @@ bool add_tee_branch(GstElement* pipeline, GstElement* tee, const char* queue_nam
     return true;
 }
 
+// Create and connect the RTP/JPEG network branch.
+bool add_network_branch(GstElement* pipeline, GstElement* tee,
+                        const Options& options) {
+
+    GstElement* queue = make_element("queue", "network-queue");
+    GstElement* convert = make_element("videoconvert", "network-convert");
+    GstElement* caps_filter = make_element("capsfilter", "network-caps");
+    GstElement* encoder = make_element("jpegenc", "network-encoder");
+    GstElement* payloader = make_element("rtpjpegpay", "network-payloader");
+    GstElement* sink = make_element("udpsink", "network-sink");
+
+    // Check that all required elements are available.
+    GstElement* elements[] = {
+        queue, convert, caps_filter, encoder, payloader, sink
+    };
+
+    for (GstElement* element : elements) {
+        if (element == nullptr) {
+            for (GstElement* created : elements) {
+                if (created != nullptr) {
+                    gst_object_unref(created);
+                }
+            }
+            return false;
+        }
+    }
+
+    // Add network elements to the main pipeline.
+    gst_bin_add_many(GST_BIN(pipeline), queue, convert,
+                     caps_filter, encoder, payloader, sink, nullptr);
+
+    // Force I420 before JPEG encoding.
+    GstCaps* caps = gst_caps_new_simple(
+        "video/x-raw",
+        "format", G_TYPE_STRING, "I420",
+        nullptr);
+
+    g_object_set(caps_filter, "caps", caps, nullptr);
+    gst_caps_unref(caps);
+
+    // Configure RTP payload type.
+    g_object_set(payloader, "pt", 26u, nullptr);
+
+    // Configure UDP destination using the selected port.
+    g_object_set(sink,
+                 "host", "127.0.0.1",
+                 "port", options.port,
+                 "sync", FALSE,
+                 "async", FALSE,
+                 nullptr);
+
+    // Link all network elements.
+    if (!gst_element_link_many(queue, convert, caps_filter,
+                               encoder, payloader, sink, nullptr)) {
+        std::cerr << "monitor_sender: error: could not link network branch\n";
+        return false;
+    }
+
+    // Connect the network queue to the tee.
+    GstPad* tee_pad = gst_element_request_pad_simple(tee, "src_%u");
+    GstPad* queue_pad = gst_element_get_static_pad(queue, "sink");
+
+    if (tee_pad == nullptr || queue_pad == nullptr ||
+        gst_pad_link(tee_pad, queue_pad) != GST_PAD_LINK_OK) {
+
+        std::cerr << "monitor_sender: error: could not connect network branch\n";
+
+        if (tee_pad != nullptr) {
+            gst_element_release_request_pad(tee, tee_pad);
+            gst_object_unref(tee_pad);
+        }
+
+        if (queue_pad != nullptr) {
+            gst_object_unref(queue_pad);
+        }
+
+        return false;
+    }
+
+    gst_object_unref(tee_pad);
+    gst_object_unref(queue_pad);
+
+    std::cout << "NETWORK_CONFIGURED codec=JPEG protocol=RTP/UDP"
+              << " payload=26 host=127.0.0.1"
+              << " port=" << options.port << '\n';
+
+    return true;
+}
+
+// Create and connect the MPEG-TS recording branch.
+bool add_recording_branch(GstElement* pipeline, GstElement* tee,
+                          const Options& options) {
+
+    GstElement* queue = make_element("queue", "recording-queue");
+    GstElement* convert = make_element("videoconvert", "recording-convert");
+    GstElement* caps_filter = make_element("capsfilter", "recording-caps");
+    GstElement* encoder = make_element("x264enc", "recording-encoder");
+    GstElement* parser = make_element("h264parse", "recording-parser");
+    GstElement* muxer = make_element("mpegtsmux", "recording-muxer");
+    GstElement* sink = make_element("filesink", "recording-sink");
+
+    // Check that all required elements are available.
+    GstElement* elements[] = {
+        queue, convert, caps_filter, encoder, parser, muxer, sink
+    };
+
+    for (GstElement* element : elements) {
+        if (element == nullptr) {
+            for (GstElement* created : elements) {
+                if (created != nullptr) {
+                    gst_object_unref(created);
+                }
+            }
+            return false;
+        }
+    }
+
+    // Add recording elements to the pipeline.
+    gst_bin_add_many(GST_BIN(pipeline), queue, convert,
+                     caps_filter, encoder, parser, muxer,
+                     sink, nullptr);
+
+    // Force I420 before H.264 encoding.
+    GstCaps* caps = gst_caps_new_simple(
+        "video/x-raw",
+        "format", G_TYPE_STRING, "I420",
+        nullptr);
+
+    g_object_set(caps_filter, "caps", caps, nullptr);
+    gst_caps_unref(caps);
+
+    // Reduce encoder latency to avoid blocking other branches.
+    gst_util_set_object_arg(G_OBJECT(encoder),
+                            "tune", "zerolatency");
+
+    gst_util_set_object_arg(G_OBJECT(encoder),
+                            "speed-preset", "ultrafast");
+
+    // Configure the recording output path.
+    g_object_set(sink,
+                 "location", options.output.c_str(),
+                 "sync", FALSE,
+                 "async", FALSE,
+                 nullptr);
+
+    // Link all recording elements.
+    if (!gst_element_link_many(queue, convert, caps_filter,
+                               encoder, parser, muxer,
+                               sink, nullptr)) {
+        std::cerr << "monitor_sender: error: could not link recording branch\n";
+        return false;
+    }
+
+    // Connect the recording queue to the tee.
+    GstPad* tee_pad = gst_element_request_pad_simple(tee, "src_%u");
+    GstPad* queue_pad = gst_element_get_static_pad(queue, "sink");
+
+    if (tee_pad == nullptr || queue_pad == nullptr ||
+        gst_pad_link(tee_pad, queue_pad) != GST_PAD_LINK_OK) {
+
+        std::cerr << "monitor_sender: error: could not connect recording branch\n";
+
+        if (tee_pad != nullptr) {
+            gst_element_release_request_pad(tee, tee_pad);
+            gst_object_unref(tee_pad);
+        }
+
+        if (queue_pad != nullptr) {
+            gst_object_unref(queue_pad);
+        }
+
+        return false;
+    }
+
+    gst_object_unref(tee_pad);
+    gst_object_unref(queue_pad);
+
+    std::cout << "RECORDING_CONFIGURED codec=H264 container=MPEG-TS"
+              << " output=" << options.output << '\n';
+
+    return true;
+}
+
 bool build_pipeline(const Options& options, GstElement*& pipeline) {
     pipeline = gst_pipeline_new("monitor-sender");
     if (pipeline == nullptr) {
@@ -284,37 +467,29 @@ bool build_pipeline(const Options& options, GstElement*& pipeline) {
         return false;
     }
 
+    
     GstElement* preview = make_element(
-        options.headless ? "fakesink" : "autovideosink", "preview-sink");
-    GstElement* recording_placeholder =
-        make_element("fakesink", "recording-branch-pending-integration");
-    GstElement* network_placeholder =
-        make_element("fakesink", "network-branch-pending-integration");
-    if (preview == nullptr || recording_placeholder == nullptr ||
-        network_placeholder == nullptr) {
-        GstElement* sinks[] = {preview, recording_placeholder, network_placeholder};
-        for (GstElement* sink : sinks) {
-            if (sink != nullptr) {
-                gst_object_unref(sink);
-            }
-        }
+        options.headless ? "fakesink" : "autovideosink",
+        "preview-sink");
+
+    if (preview == nullptr) {
         return false;
     }
 
-    if (!add_tee_branch(pipeline, tee, "preview-queue", preview, options.headless) ||
-        !add_tee_branch(pipeline, tee, "recording-queue",
-                        recording_placeholder, true) ||
-        !add_tee_branch(pipeline, tee, "network-queue",
-                        network_placeholder, true)) {
+    if (!add_tee_branch(pipeline, tee, "preview-queue",
+                        preview, options.headless) ||
+        !add_recording_branch(pipeline, tee, options) ||
+        !add_network_branch(pipeline, tee, options)) {
         return false;
     }
 
     if (options.headless) {
         std::cout << "PREVIEW_MODE=headless\n";
     }
-    std::cerr << "monitor_sender: note: recording and RTP branches await integration\n";
+
     return true;
 }
+
 
 struct RuntimeState {
     GMainLoop* loop;
