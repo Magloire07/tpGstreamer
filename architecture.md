@@ -5,6 +5,7 @@ Ce document décrit le pipeline actuellement construit par `monitor_sender`, ave
 ## Diagramme du pipeline actuellement implémenté
 
 <!-- mermaid-checked: no \n, no em-dash/en-dash, no {} in labels, subgraphs are id["label"], arrows are -->|"label"|, all subgraphs closed by end, ids unique -->
+
 ~~~mermaid
 flowchart TD
     Source["videotestsrc pattern ball"]
@@ -14,30 +15,42 @@ flowchart TD
     Clock["timeoverlay elapsed time"]
     Tee["tee"]
 
+    Source --> Convert --> Caps --> Team --> Clock --> Tee
+
     subgraph Preview["Local preview"]
-        PreviewQueue["queue preview-queue"]
-        PreviewSink["autovideosink or fakesink"]
-    end
-    subgraph Recording["Recording branch current placeholder"]
-        RecordingQueue["queue recording-queue"]
-        RecordingSink["fakesink placeholder"]
-    end
-    subgraph Network["RTP branch current placeholder"]
-        NetworkQueue["queue network-queue"]
-        NetworkSink["fakesink placeholder"]
+        PQ["queue"] --> PS["autovideosink or fakesink"]
     end
 
-    Source -->|"live test video"| Convert
-    Convert -->|"converted raw video"| Caps
-    Caps -->|"configured raw video"| Team
-    Team -->|"labeled raw video"| Clock
-    Clock -->|"timestamped raw video"| Tee
-    Tee -->|"preview"| PreviewQueue
-    PreviewQueue -->|"preview frames"| PreviewSink
-    Tee -->|"recording placeholder"| RecordingQueue
-    RecordingQueue -->|"raw frames"| RecordingSink
-    Tee -->|"network placeholder"| NetworkQueue
-    NetworkQueue -->|"raw frames"| NetworkSink
+    subgraph Recording["Recording branch"]
+        RQ["queue"] --> RC["videoconvert"]
+        RC --> RF["capsfilter I420"]
+        RF --> RE["x264enc"]
+        RE --> RP["h264parse"]
+        RP --> RM["mpegtsmux"]
+        RM --> RS["filesink"]
+    end
+
+    subgraph Network["RTP network branch"]
+        NQ["queue"] --> NC["videoconvert"]
+        NC --> NF["capsfilter I420"]
+        NF --> NE["jpegenc"]
+        NE --> NP["rtpjpegpay pt=26"]
+        NP --> NS["udpsink 127.0.0.1:5102"]
+    end
+
+    subgraph Receiver["Receiver"]
+        U["udpsrc port 5102"]
+        U --> D["rtpjpegdepay"]
+        D --> J["jpegdec"]
+        J --> C["videocrop bottom=6"]
+        C --> F["capsfilter 800x450"]
+        F --> S["Graphical or test sink"]
+    end
+
+    Tee --> PQ
+    Tee --> RQ
+    Tee --> NQ
+    NS -->|"RTP/JPEG over UDP"| U
 ~~~
 
 ## Éléments et caps
@@ -56,11 +69,19 @@ Le format de pixel brut est négocié par GStreamer selon les capacités des él
 
 ## Branches et état d’intégration
 
-- **Aperçu local :** `tee` → `preview-queue` → `autovideosink`. Avec `--headless`, le sink devient `fakesink`.
-- **Enregistrement :** `tee` → `recording-queue` → `fakesink` temporaire dans la version actuelle. L’encodage, le muxer MPEG-TS, l’écriture du fichier et sa finalisation EOS restent à intégrer ; le graphe présent ne prouve donc pas encore un enregistrement.
-- **Réseau :** `tee` → `network-queue` → `fakesink` temporaire dans la version actuelle. L’encodage JPEG, le payloader RTP, l’envoi UDP au port 5102 et le récepteur restent à intégrer ; le graphe présent ne prouve donc pas une transmission.
+- **Aperçu local :** `tee` → `queue` → `autovideosink`. Avec `--headless`, le sink devient `fakesink`.
+- **Enregistrement :** `tee` → `queue` → `videoconvert` → `capsfilter I420` → `x264enc` → `h264parse` → `mpegtsmux` → `filesink`. La vidéo est encodée en H.264 et enregistrée dans un fichier MPEG-TS. Le réglage `zerolatency` limite la latence de l’encodeur.
+- **Réseau :** `tee` → `queue` → `videoconvert` → `capsfilter I420` → `jpegenc` → `rtpjpegpay` → `udpsink`. Le flux JPEG est encapsulé en RTP avec le payload type 26 et transmis en UDP vers `127.0.0.1:5102`.
 
-Quand les branches seront intégrées, la vidéo partagée par le `tee` sera convertie en format comprimé indépendamment dans chacune des branches concernées. L’encodeur compresse l’image ; le payloader RTP fragmente et encapsule le flux comprimé en paquets RTP, sans effectuer lui-même l’encodage. Le récepteur devra retirer l’encapsulation RTP avant de décoder la vidéo.
+Le récepteur utilise les caps `application/x-rtp,media=video,encoding-name=JPEG,payload=26,clock-rate=90000`. Il retire l’encapsulation RTP avec `rtpjpegdepay`, décode les images avec `jpegdec` et corrige la hauteur issue de l’encapsulation RTP/JPEG avec `videocrop`. Le mode normal utilise un affichage graphique ; le mode test utilise `identity` et `fakesink` pour vérifier la réception effective des images décodées.
+
+Chaque branche possède sa propre queue afin de permettre un traitement concurrent des flux.
+
+À la fin de la durée configurée, l’application envoie un événement EOS, attend sa confirmation sur le bus GStreamer, puis remet le pipeline dans l’état NULL. Cette procédure permet notamment de terminer proprement l’enregistrement.
+
+L’implémentation native en C++ permet de contrôler le cycle de vie du pipeline, les erreurs et les propriétés dynamiques. En contrepartie, elle nécessite une gestion explicite des ressources et des états GStreamer.
+
+Les trois branches sont intégrées. La vérification automatique en mode headless a obtenu `OVERALL=PASS`.
 
 ## Exécution et vérification du graphe
 
