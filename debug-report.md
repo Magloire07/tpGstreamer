@@ -330,3 +330,36 @@ By combining verbose caps inspection, internal GStreamer debug traces and a cont
 The dynamic cropping correction restores the configured resolution without changing the team configuration.
 
 The implemented receiver successfully received and decoded all 100 frames during the final local headless test, while producing the expected resolution of 800 × 450.
+
+## Native sender integration validation
+
+After implementing the RTP/JPEG network branch in `src/monitor_sender.cpp`, the project was successfully compiled using `./scripts/build.sh`.
+
+The native sender was executed in headless mode for a configured duration of 10 seconds, using the assigned team configuration: 800×450 resolution, 10 FPS, JPEG encoding, RTP payload type 26 and UDP port 5102.
+
+The receiver was started using `./scripts/receiver.sh --test`.
+
+### Results
+
+| Validation criterion | Observed result |
+|---|---|
+| Native sender compilation | PASS |
+| RTP/JPEG network configuration | PASS |
+| Decoded buffers received | 105 |
+| Resolution after cropping | 800×450 |
+| Dynamic property updates | Observed at 5 and 10 seconds |
+| EOS handling | PASS |
+| Sender cleanup | SENDER_STATE=NULL |
+
+The test confirms that the receiver-side resolution correction remains effective when using the native C++ sender instead of the standalone gst-launch pipeline.
+
+### Evidence
+
+- `artifacts/native-sender.log`
+- `artifacts/native-receiver.log`
+
+### Limitations
+
+Graphical rendering and visual image quality have not yet been validated because the Codespaces environment does not provide a graphical display server by default.
+
+The recording branch was still a placeholder during this test. Therefore, recording functionality was outside the scope of this validation.
