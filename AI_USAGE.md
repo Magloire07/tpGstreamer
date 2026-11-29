@@ -1,38 +1,39 @@
-# AI Usage and Validation
+# Utilisation de l'intelligence artificielle
 
-## Ounissa SADAOUI — network transmission and debugging
+## 1. Présentation
 
-ChatGPT was used as a technical assistant during development and debugging of
-the RTP/JPEG network branch.
+Nous avons utilisé l'IA ponctuellement pendant le projet, principalement pour mieux comprendre certains concepts de GStreamer et nous aider à résoudre des problèmes techniques.
 
-### Suggestions used
+Les propositions ont été adaptées à notre projet et vérifiées à travers des tests.
 
-- Using `identity` to verify effective reception of decoded video buffers.
-- Implementing a dynamic cropping correction in the receiver.
-- Creating a dedicated `add_network_branch()` function in the native C++
-  application.
+## 2. Utilisation par les membres
 
-### Human validation
+### Kokou KOMBEDE
 
-The reported suggestions were tested manually in GitHub Codespaces. Observed
-results included:
+*Utilisation à confirmer par Kokou.*
 
-- 100 decoded buffers received during an initial standalone pipeline test.
-- Identification of the RTP/JPEG resolution discrepancy from 800×450 to
-  800×456 and restoration of the expected 800×450 decoded resolution.
-- Successful compilation of the native C++ sender.
-- 105 decoded buffers received during a native sender test configured for
-  10 seconds.
-- Successful EOS handling and transition to the NULL state.
-- Successful graphical reception through noVNC.
+ChatGPT a pu être utilisé comme aide à la compréhension de certains mécanismes GStreamer, notamment la gestion des pipelines et des états du programme C++.
 
-AI-generated suggestions were not considered valid until tested against
-execution results.
+### Ounissa SADAOUI
 
-## Scope of this declaration
+Ounissa a utilisé ChatGPT pour l'aider dans le développement et le débogage de la transmission RTP/JPEG.
 
-This file records the AI use declared by Ounissa. It does not establish whether
-Kokou KOMBEDE or Aissatou CISS used AI tools. Each member should add an explicit
-statement, representative examples if applicable, and how the results were
-validated. Missing declarations must not be interpreted as confirmation that
-no AI tools were used.
+L'outil lui a notamment permis d'explorer des solutions pour vérifier la réception des images avec `identity` et corriger un problème de résolution du flux vidéo.
+
+Ces solutions ont été testées dans Codespaces, notamment avec la réception de 100 puis 105 buffers décodés et la vérification des dimensions de la vidéo.
+
+### Aissatou CISS
+
+J'ai principalement utilisé ChatGPT pour comprendre les consignes du projet, préparer certains scripts Bash et résoudre les erreurs rencontrées pendant les tests.
+
+J'ai notamment vérifié les propositions en compilant le programme, en testant l'enregistrement MPEG-TS et son décodage, puis en réalisant l'expérience comparative entre 5 et 15 FPS.
+
+## 3. Limites et corrections
+
+Certaines propositions de l'IA ont nécessité des corrections. Ces erreurs nous ont rappelé qu'il fallait toujours vérifier les réponses de l'IA.
+
+## 4. Validation et bilan
+
+Nous avons validé notre travail à l'aide de la compilation CMake, des commandes GStreamer et des scripts de vérification.
+
+L'IA nous a surtout servi d'aide à la compréhension et au dépannage. Les tests et les corrections réalisés pendant le projet nous ont permis de mieux comprendre le fonctionnement du système.

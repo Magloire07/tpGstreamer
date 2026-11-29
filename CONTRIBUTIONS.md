@@ -1,82 +1,128 @@
-# Contributions, collaboration et validation
+# Contributions au projet GStreamer
 
-Ce relevé distingue les travaux attribuables à chaque membre dans l’historique
-Git des responsabilités proposées dans `CAHIER_DES_SPECIFICATIONS.md`. Les
-responsabilités du cahier sont un plan de répartition ; elles ne suffisent pas,
-à elles seules, à prouver qu’un travail ou une revue a été effectué.
+## 1. Présentation de l'équipe
 
-## Kokou KOMBEDE — application native et architecture
+Nous avons réalisé ce projet en groupe de trois :
 
-Les commits de `Magloire07` attribuent à Kokou le socle de l’émetteur natif et
-plusieurs évolutions de son pipeline.
+- Kokou KOMBEDE
+- Ounissa SADAOUI
+- Aissatou CISS
 
-- Mise en place de l’interface en ligne de commande de `monitor_sender` et de
-  la validation de ses arguments.
-- Développement du pipeline vidéo commun, de l’aperçu/headless et de la
-  répartition des flux.
-- Gestion de la boucle GLib, du bus GStreamer, de la durée, de l’EOS, de
-  l’arrêt du pipeline et de la propriété dynamique de l’overlay.
-- Rédaction et évolution de la documentation initiale de l’architecture.
+Nous avons réparti les tâches dès le début afin de pouvoir avancer sur différentes parties du système en parallèle.
 
-**Validation attribuable :** l’historique disponible ne permet pas d’attribuer
-à Kokou une exécution précise des tests ou une revue croisée. La validation
-finale du système intégré est consignée ci-dessous sous Ounissa.
+Chaque membre avait une partie principale, mais certaines fonctionnalités ont nécessité de reprendre et de compléter le travail des autres au moment de l'intégration.
 
-## Aissatou CISS — automatisation, expérimentation et documentation
+## 2. Kokou KOMBEDE — Application C++ et architecture
 
-Les commits d’`Aissatou28`, ainsi que la PR #1 fusionnée, attribuent à Aissatou
-la première livraison des scripts d’automatisation et des éléments de
-l’expérience.
+Kokou s'est principalement occupé du développement de l'application native `monitor_sender` et de l'architecture du système.
 
-- Ajout ou première mise en place de `scripts/build.sh`, `scripts/clean.sh`,
-  `scripts/play-recording.sh` et `scripts/verify.sh`.
-- Préparation de `scripts/run-experiment.sh`, `experiment.md` et
-  `evidence/measurements.csv` pour la comparaison à 5 et 15 FPS.
-- Rédaction de la première version du `README.md`.
-- Les scripts et documents ont ensuite été repris et complétés lors de
-  l’intégration finale.
+Ses principales contributions sont :
 
-**Validation attribuable :** les mesures de l’expérience sont consignées dans
-`evidence/measurements.csv` et expliquées dans `experiment.md`. L’historique ne
-permet pas d’affirmer qu’Aissatou a personnellement exécuté la vérification
-finale ni d’identifier une revue croisée effectuée par elle.
+- Mise en place du programme C++.
+- Développement et validation des arguments en ligne de commande.
+- Création de la source vidéo et du traitement commun.
+- Mise en place du `tee` et des différentes branches du pipeline.
+- Gestion de l'aperçu local et du mode headless.
+- Gestion de la boucle GLib et des messages du bus GStreamer.
+- Gestion des erreurs, de la durée d'exécution et de l'arrêt avec EOS.
+- Mise en place du changement dynamique d'une propriété vidéo.
+- Rédaction des premières explications de l'architecture du pipeline.
 
-## Ounissa SADAOUI — réseau RTP/JPEG, diagnostic et intégration
+Son travail a constitué la base de l'application sur laquelle les autres fonctionnalités ont été intégrées.
 
-Les commits d’`ounissaSadaoui`, notamment ceux de la PR #2 fusionnée, attribuent
-à Ounissa la branche réseau et une grande partie de l’intégration finale.
+## 3. Ounissa SADAOUI — Transmission réseau et diagnostic
 
-- Développement de l’émission RTP/JPEG, de `scripts/receiver.sh` et de la
-  correction de dimensions côté récepteur.
-- Diagnostic documenté du problème de résolution RTP/JPEG dans
-  `debug-report.md`.
-- Intégration de la branche d’enregistrement H.264/MPEG-TS dans l’application
-  native et adaptation du script de lecture.
-- Finalisation de `scripts/sender.sh` et de `scripts/verify.sh`, puis mise à
-  jour de l’architecture et du graphe du pipeline.
-- Préparation des éléments de validation graphique et de la synthèse de
-  vérification.
+Ounissa s'est principalement occupée de la transmission et de la réception du flux vidéo avec RTP/UDP.
 
-**Validation consignée :** `debug-report.md` rapporte la réception de 100
-images dans un test autonome et de 105 buffers décodés lors d’un test de
-l’émetteur natif de 10 secondes, ainsi que l’EOS et l’arrêt à l’état NULL.
-`evidence/verification-summary.txt` consigne `OVERALL=PASS` pour la
-vérification intégrée.
+Ses principales contributions sont :
 
-## Collaboration, tests et revues croisées
+- Développement de la transmission vidéo en RTP/JPEG.
+- Création du script `receiver.sh`.
+- Mise en place des modes graphique et sans affichage du récepteur.
+- Vérification de la réception et du décodage des images.
+- Recherche et correction d'un problème de résolution sur le flux RTP/JPEG.
+- Rédaction du rapport `debug-report.md`.
+- Intégration de la branche réseau dans l'application C++.
 
-- L’historique montre une livraison d’Aissatou fusionnée dans la PR #1, puis
-  une intégration finale d’Ounissa fusionnée dans la PR #2. Le code de
-  l’émetteur et l’architecture initiale sont attribués à Kokou.
-- Les scripts, l’émetteur natif et la documentation ont été repris au cours
-  des intégrations successives ; les contributions ne sont donc pas limitées
-  à des composants isolés.
-- Le cahier prévoit des revues croisées entre les membres. Toutefois, les
-  métadonnées des PR #1 et #2 ne consignent pas d’avis de revue formel. Aucune
-  revue individuelle n’est donc présentée ici comme réalisée. Si des revues
-  orales ou hors GitHub ont eu lieu, leurs auteurs et résultats doivent être
-  ajoutés par l’équipe.
-- Les tests individuels de Kokou et d’Aissatou ne sont pas attribuables à
-  partir des traces disponibles. Les résultats d’intégration attribués à
-  Ounissa ne remplacent pas la confirmation de chaque membre qu’il a construit
-  et testé le système complet.
+Ounissa a également participé à l'intégration finale du projet. Elle a notamment complété la branche d'enregistrement H.264/MPEG-TS, adapté les scripts de lecture et de vérification et mis à jour certains documents techniques.
+
+Elle a effectué les derniers tests d'intégration documentés, notamment sur la réception réseau, l'enregistrement, l'EOS et l'arrêt du programme.
+
+## 4. Aissatou CISS — Enregistrement, automatisation et expérimentation
+
+Je me suis principalement occupée des scripts d'automatisation, des premiers tests d'enregistrement et de l'expérimentation.
+
+J'ai commencé par développer les scripts suivants :
+
+- `build.sh` pour compiler automatiquement l'application avec CMake.
+- `clean.sh` pour supprimer les fichiers générés.
+- `play-recording.sh` pour lire les enregistrements MPEG-TS.
+- `verify.sh` pour mettre en place les premiers tests automatiques.
+
+J'ai ensuite testé séparément la création d'un enregistrement MPEG-TS avec GStreamer, en utilisant les éléments `x264enc`, `h264parse` et `mpegtsmux`.
+
+J'ai vérifié que le fichier était bien créé, puis qu'il pouvait être décodé jusqu'à la fin sans interface graphique.
+
+Pour la partie expérimentale, j'ai :
+
+- Développé `scripts/run-experiment.sh`.
+- Comparé deux enregistrements à 5 et 15 FPS.
+- Mesuré leur durée et leur taille.
+- Enregistré les résultats dans `evidence/measurements.csv`.
+- Rédigé le rapport `experiment.md`.
+
+J'ai également rédigé la première version du `README.md` pour expliquer la compilation, l'utilisation des scripts et les tests du projet.
+
+Les scripts ont ensuite été repris et complétés lors de l'intégration finale, notamment pour prendre en compte la réception réseau et les vérifications complètes.
+
+## 5. Travail réalisé en commun
+
+Même si nous avions chacun nos responsabilités, le système devait fonctionner comme un ensemble.
+
+Le travail d'intégration a notamment consisté à réunir :
+
+- L'application native et le pipeline principal.
+- La branche d'enregistrement MPEG-TS.
+- La transmission et la réception RTP/JPEG.
+- Les scripts de lancement et de vérification.
+- La documentation et les preuves de fonctionnement.
+
+Les différentes parties ont été ajoutées progressivement au dépôt GitHub, notamment à travers les branches individuelles et les Pull Requests.
+
+Les scripts et les documents ont évolué au fur et à mesure que les fonctionnalités étaient intégrées.
+
+## 6. Tests et validations
+
+### Application native
+
+Le programme `monitor_sender` a été compilé et les principales fonctions de gestion du pipeline ont été mises en place : arguments, mode headless, gestion des états, EOS et arrêt automatique.
+
+### Enregistrement et expérimentation
+
+Aissatou a réalisé les tests suivants :
+
+- Compilation du projet avec `build.sh`.
+- Vérification de l'aide et du rejet des arguments invalides.
+- Lancement de l'émetteur en mode headless.
+- Création d'un enregistrement MPEG-TS indépendant.
+- Vérification du décodage de cet enregistrement.
+- Comparaison de fichiers vidéo à 5 et 15 FPS.
+
+### Transmission et intégration
+
+Ounissa a réalisé des tests sur la réception du flux RTP/JPEG, la correction des dimensions vidéo et le fonctionnement de l'émetteur natif.
+
+Les résultats sont détaillés dans `debug-report.md`.
+
+La dernière vérification intégrée enregistrée dans `evidence/verification-summary.txt` contient 19 contrôles réussis, avec le résultat final `OVERALL=PASS`.
+
+## 7. Relecture et validation finale
+
+La répartition prévoyait une relecture des principales parties par les autres membres.
+
+Les composants concernés sont :
+
+- L'application C++ et l'architecture.
+- La transmission et la réception réseau.
+- L'enregistrement et les scripts d'automatisation.
+- Les rapports et la documentation.
