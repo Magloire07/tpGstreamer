@@ -1,5 +1,7 @@
 
-### Responsibilities and completed contributions
+# Contributions consignées
+
+## Ounissa SADAOUI — transmission réseau et diagnostic
 
 - Design and implementation of the RTP/JPEG network transmission branch.
 - Implementation of UDP transmission on the assigned port 5102.
@@ -23,11 +25,7 @@
 - `AI_USAGE.md`
 - `CONTRIBUTIONS.md`
 
-### Remaining collaborative tasks
-
-- Final integration and verification after merging the team branches.
-
-### Additional contributions — Final system integration
+## Intégration finale — attribution individuelle non consignée
 
 - Integrated the H.264/MPEG-TS recording branch into the native C++ application.
 - Completed the automated verification script, including RTP reception checks, separate logs and receiver process cleanup.
@@ -36,4 +34,9 @@
 - Updated the architecture documentation and generated the final pipeline graph.
 - Updated the README to reflect the completed system.
 - Performed the final clean-build-verification procedure, obtaining `OVERALL=PASS`.
+
+The repository does not identify which member completed each integration task.
+It also does not record individual tests or cross-reviews for Kokou KOMBEDE and
+Aissatou CISS. Their roles are listed in `README.md`; this file should be
+completed with their actual contributions, tests and reviews before submission.
 

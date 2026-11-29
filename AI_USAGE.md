@@ -1,33 +1,38 @@
-1- Répartition impartiale des tâches entre les trois membres du groupe (fichier CAHIER_DES_SPECIFICATIONS.md).
+# AI Usage and Validation
 
-## Ounissa SADAOUI — Network transmission and debugging
+## Ounissa SADAOUI — network transmission and debugging
 
-### AI tool used
+ChatGPT was used as a technical assistant during development and debugging of
+the RTP/JPEG network branch.
 
-ChatGPT was used as a technical assistant throughout the development and debugging of the RTP/JPEG network branch.
-
-### Accepted suggestions
+### Suggestions used
 
 - Using `identity` to verify effective reception of decoded video buffers.
 - Implementing a dynamic cropping correction in the receiver.
-- Creating a dedicated `add_network_branch()` function in the native C++ application.
+- Creating a dedicated `add_network_branch()` function in the native C++
+  application.
 
-### Personal verification
+### Human validation
 
-All proposed implementations were tested manually in GitHub Codespaces.
+The reported suggestions were tested manually in GitHub Codespaces. Observed
+results included:
 
-Observed results included:
-
-- 100 decoded buffers received during the initial standalone pipeline test.
-- Identification of the RTP/JPEG resolution discrepancy from 800×450 to 800×456.
-- Successful restoration of the expected 800×450 decoded resolution.
+- 100 decoded buffers received during an initial standalone pipeline test.
+- Identification of the RTP/JPEG resolution discrepancy from 800×450 to
+  800×456 and restoration of the expected 800×450 decoded resolution.
 - Successful compilation of the native C++ sender.
-- 105 decoded buffers received during a native sender test configured for 10 seconds.
+- 105 decoded buffers received during a native sender test configured for
+  10 seconds.
 - Successful EOS handling and transition to the NULL state.
 - Successful graphical reception through noVNC.
 
-### Learning outcomes
+AI-generated suggestions were not considered valid until tested against
+execution results.
 
-This work helped me understand RTP encapsulation, UDP transmission, GStreamer caps negotiation, JPEG dimension constraints, pipeline branching, native GStreamer programming and systematic debugging.
+## Scope of this declaration
 
-AI-generated suggestions were not considered valid until they were tested against actual execution results.
+This file records the AI use declared by Ounissa. It does not establish whether
+Kokou KOMBEDE or Aissatou CISS used AI tools. Each member should add an explicit
+statement, representative examples if applicable, and how the results were
+validated. Missing declarations must not be interpreted as confirmation that
+no AI tools were used.
